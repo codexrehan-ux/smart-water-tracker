@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Water Tracker | IILM University EVS Project</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.44.0/dist/apexcharts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary: #00d4ff;
+            --secondary: #00a86b;
+            --dark: #0a1a2e;
+            --glass: rgba(255, 255, 255, 0.08);
+            --border: rgba(255, 255, 255, 0.15);
+            --shadow: 0 8px 32px rgba(0, 212, 255, 0.2);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0a1a2e 0%, #001f3f 70%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .wave-bg {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%; height: 50vh;
+            background: linear-gradient(transparent, var(--dark));
+            z-index: -1;
+        }
+        .wave {
+            position: absolute;
+            bottom: 0; width: 200%; height: 200px;
+            background: url('data:image/svg+xml,<svg viewBox="0 0 1440 320" xmlns="http://www.w3.org/2000/svg"><path fill="%2300d4ff22" d="M0,160L48,176C96,192,192,224,288,213.3C384,203,480,149,576,133.3C672,117,768,139,864,170.7C960,203,1056,245,1152,240C1248,235,1344,181,1392,154.7L1440,128L1440,320L0,320Z"></path></svg>') repeat-x;
+            animation: wave 15s linear infinite;
+        }
+        .wave:nth-child(2) { animation: wave 20s linear infinite reverse; opacity: 0.7; bottom: 20px; }
+        @keyframes wave { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .sidebar {
+            width: 280px;
+            background: rgba(10, 26, 46, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            height: 100%;
+            padding: 30px 20px;
+            z-index: 1000;
+            box-shadow: var(--shadow);
+        }
+        .logo {
+            font-size: 2rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #00d4ff, #00a86b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        .nav-link {
+            padding: 15px 20px;
+            border-radius: 15px;
+            margin: 8px 0;
+            transition: all 0.4s ease;
+            display: flex;
+            align-items: center;
+            color: #ddd;
+        }
+        .nav-link i { margin-right: 15px; font-size: 1.2rem; }
+        .nav-link:hover, .nav-link.active {
+            background: linear-gradient(45deg, rgba(0,212,255,0.3), rgba(0,168,107,0.3));
+            color: white;
+            transform: translateX(10px);
+            box-shadow: 0 10px 30px rgba(0,212,255,0.4);
+        }
+        .main-content {
+            margin-left: 280px;
+            padding: 40px;
+            min-height: 100vh;
+        }
+        .section {
+            display: none;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease;
+        }
+        .section.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            transition: all 0.4s ease;
+        }
+        .glass-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,212,255,0.4);
+        }
+        .page-title {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #00d4ff, #00a86b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #00a86b, #00d4ff);
+            border: none;
+            padding: 14px 35px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.4s;
+        }
+        .btn-primary:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 30px rgba(0,212,255,0.5);
+        }
+        .droplet {
+            position: absolute;
+            width: 6px; height: 25px;
+            background: linear-gradient(transparent, #00d4ff);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fall linear infinite;
+            box-shadow: 0 0 15px #00d4ff;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-100vh); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 0.3; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="wave-bg">
+    <div class="wave"></div>
+    <div class="wave"></div>
+</div>
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="logo">Smart Water Tracker</div>
+    <ul class="nav flex-column">
+        <li><a class="nav-link active" data-section="home">Home</a></li>
+        <li><a class="nav-link" data-section="dashboard">Dashboard</a></li>
+        <li><a class="nav-link" data-section="garden">Garden Tool</a></li>
+        <li><a class="nav-link" data-section="shower">Shower Timer</a></li>
+        <li><a class="nav-link" data-section="appliance">Appliances</a></li>
+        <li><a class="nav-link" data-section="rainwater">Rainwater Harvesting</a></li>
+        <li><a class="nav-link" data-section="bill">Bill Predictor</a></li>
+        <li><a class="nav-link" data-section="tools">Smart Tools</a></li>
+    </ul>
+    <button class="btn btn-outline-light btn-sm mt-4 w-100" onclick="toggleTheme()">Dark/Light Mode</button>
+</div>
+<div class="main-content">
+    <!-- HOME -->
+    <div id="home" class="section active">
+        <div class="container text-center py-5">
+            <h1 class="display-2 fw-bold mb-3" style="background: linear-gradient(45deg, #00d4ff, #00a86b); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                Smart Water Tracker
+            </h1>
+            <p class="lead fs-4 text-info">Track • Save • Sustain</p>
+            <p class="mt-4 fs-5" style="max-width: 900px; margin: auto;">
+                Next-Gen Water Conservation System with Voice Logging, Live Analytics, PDF Reports & Rainwater Harvesting
+            </p>
+            <button class="btn btn-primary btn-lg mt-4 px-5" data-section="dashboard" onclick="navigate(this)">Open Dashboard</button>
+            <div class="row mt-5 g-4 justify-content-center">
+                <div class="col-md-4"><div class="glass-card p-4"><h3>2.5%</h3><p>Earth's Freshwater</p></div></div>
+                <div class="col-md-4"><div class="glass-card p-4"><h3>1.2B</h3><p>Lack Clean Water</p></div></div>
+                <div class="col-md-4"><div class="glass-card p-4"><h3>₹500+</h3><p>Monthly Savings</p></div></div>
+            </div>
+            <div class="glass-card mt-5 p-5">
+                <h2 class="text-center mb-5" style="background: linear-gradient(45deg, #00d4ff, #00a86b); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                    Project Team
+                </h2>
+                <div class="row g-4">
+                    <div class="col-md-4"><div class="text-center p-3"><h5>Syed Kashif Rahman</h5><p class="text-info">Team Leader & Developer</p></div></div>
+                    <div class="col-md-4"><div class="text-center p-3"><h5>Mohd. Rehan</h5><p class="text-info">Lead Developer & UI/UX</p></div></div>
+                    <div class="col-md-4"><div class="text-center p-3"><h5>Jay Singh Jadon</h5><p class="text-info">Researcher</p></div></div>
+                    <div class="col-md-4"><div class="text-center p-3"><h5>Ali Babar</h5><p class="text-info">Researcher</p></div></div>
+                    <div class="col-md-4"><div class="text-center p-3"><h5>Devashish Kumar Poddar</h5><p class="text-info">Data Analyst</p></div></div>
+                    <div class="col-md-4"><div class="text-center p-3"><h5>Siddharth Kumar</h5><p class="text-info">Data Analyst</p></div></div>
+                    <div class="col-md-4"><div class="text-center p-3"><h5>Alekh Kumar</h5><p class="text-info">Researcher</p></div></div>
+                </div>
+                <p class="text-center mt-4"><strong>B.Tech CSE</strong> | IILM University, Greater Noida<br>EVS Project 2025</p>
+            </div>
+        </div>
+    </div>
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="section">
+        <div class="container">
+            <h2 class="page-title">Live Water Dashboard</h2>
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="glass-card">
+                        <h5>Log Water Usage <i class="fas fa-microphone text-info ms-2" onclick="startVoiceLog()" style="cursor:pointer;" title="Voice Log"></i></h5>
+                        <select id="logCategory" class="form-select mb-3">
+                            <option>Kitchen</option><option>Bathroom</option><option>Garden</option><option>Laundry</option><option>Other</option>
+                        </select>
+                        <input type="number" id="logLiters" class="form-control mb-3" placeholder="Enter liters">
+                        <button onclick="addLog()" class="btn btn-primary w-100">Log Usage</button>
+                        <div id="logStatus" class="text-success mt-2 small"></div>
+                        <button onclick="generateQR()" class="btn btn-outline-info btn-sm w-100 mt-3">Generate QR Code</button>
+                        <div id="qrContainer" class="text-center mt-3"></div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="glass-card">
+                        <h5>Weekly Water Usage</h5>
+                        <div id="chart" style="height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-4 mt-4">
+                <div class="col-md-3"><div class="glass-card text-center p-4"><h3 id="totalToday">0</h3><small>Today (Liters)</small></div></div>
+                <div class="col-md-3"><div class="glass-card text-center p-4"><h3 id="weeklyAvg">0</h3><small>Weekly Average</small></div></div>
+                <div class="col-md-3"><div class="glass-card text-center p-4"><h3 id="savedThisWeek">0</h3><small>Saved This Week</small></div></div>
+                <div class="col-md-3"><div class="glass-card text-center p-4"><button onclick="exportData()" class="btn btn-outline-primary w-100">Export CSV</button></div></div>
+            </div>
+        </div>
+    </div>
+    <!-- GARDEN TOOL -->
+    <div id="garden" class="section">
+        <div class="container">
+            <h2 class="page-title">Garden Water Calculator</h2>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="glass-card">
+                        <h5>Add Plant</h5>
+                        <select id="plantType" class="form-select mb-3">
+                            <option>Tomato (7.5L)</option>
+                            <option>Cucumber (12.5L)</option>
+                            <option>Lettuce (3L)</option>
+                            <option>Basil (6L)</option>
+                            <option>Rose (12L)</option>
+                        </select>
+                        <input type="number" id="plantCount" class="form-control mb-3" placeholder="Number of plants">
+                        <button onclick="addPlant()" class="btn btn-primary w-100">Add Plant</button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="glass-card">
+                        <h5>Daily Water Requirement</h5>
+                        <div id="plantList" class="mb-3"></div>
+                        <h4 class="text-info">Total: <span id="totalGarden">0</span> Liters/day</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- SHOWER TIMER -->
+    <div id="shower" class="section">
+        <div class="container text-center py-5">
+            <h2 class="page-title">Shower Timer</h2>
+            <div class="glass-card d-inline-block p-5">
+                <h1 class="display-1 fw-bold" id="timer">05:00</h1>
+                <button onclick="startTimer()" class="btn btn-primary btn-lg px-5">Start Shower</button>
+                <button onclick="stopTimer()" class="btn btn-danger btn-lg px-5 ms-3">Stop</button>
+                <p class="mt-4">Average shower uses 8L/min → 40L in 5 minutes</p>
+            </div>
+        </div>
+    </div>
+    <!-- APPLIANCES -->
+    <div id="appliance" class="section">
+        <div class="container">
+            <h2 class="page-title">Appliance Water Usage</h2>
+            <div class="row g-4">
+                <div class="col-md-3"><div class="glass-card text-center p-4"><h5>Washing Machine</h5><p>Front Load: 50L<br>Top Load: 120L</p></div></div>
+                <div class="col-md-3"><div class="glass-card text-center p-4"><h5>Dishwasher</h5><p>15-20L per load</p></div></div>
+                <div class="col-md-3"><div class="glass-card text-center p-4"><h5>Toilet Flush</h5><p>6-9L per flush</p></div></div>
+                <div class="col-md-3"><div class="glass-card text-center p-4"><h5>Dripping Tap</h5><p>1 drop/sec = 20L/day!</p></div></div>
+            </div>
+        </div>
+    </div>
+    <!-- RAINWATER HARVESTING -->
+    <div id="rainwater" class="section">
+        <div class="container">
+            <h2 class="page-title">Rainwater Harvesting Calculator</h2>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="glass-card">
+                        <h5>Calculate Harvestable Water</h5>
+                        <input type="number" id="roofArea" class="form-control mb-3" placeholder="Roof Area (sq.m)">
+                        <input type="number" id="rainfall" class="form-control mb-3" placeholder="Annual Rainfall (mm)">
+                        <button onclick="calcRainwater()" class="btn btn-primary w-100">Calculate</button>
+                        <h4 class="mt-4 text-info">Harvestable: <span id="harvestable">0</span> Liters/year</h4>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="glass-card">
+                        <h5>Pro Tips</h5>
+                        <ul>
+                            <li>Use first-flush diverter</li>
+                            <li>Install mesh filters</li>
+                            <li>Store in dark tanks</li>
+                            <li>Use for gardening & cleaning</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- BILL PREDICTOR -->
+    <div id="bill" class="section">
+        <div class="container">
+            <h2 class="page-title">Water Bill Predictor</h2>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="glass-card">
+                        <h5>Monthly Usage</h5>
+                        <input type="number" id="monthlyUse" class="form-control mb-3" placeholder="e.g. 5000 Liters">
+                        <select id="tariff" class="form-select mb-3">
+                            <option>₹10 per 1000L</option>
+                            <option>₹15 per 1000L</option>
+                            <option>₹20 per 1000L</option>
+                        </select>
+                        <button onclick="predictBill()" class="btn btn-primary w-100">Predict Bill</button>
+                        <h4 class="mt-4 text-info">Estimated Bill: ₹<span id="billAmount">0</span></h4>
+                        <p class="text-success">Reduce 20% → Save ₹<span id="savings">0</span>/month</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- TOOLS -->
+    <div id="tools" class="section">
+        <div class="container">
+            <h2 class="page-title">Smart Tools</h2>
+            <div class="row g-4">
+                <div class="col-md-4"><button onclick="generatePDF()" class="btn btn-primary w-100 py-4">Generate PDF Report</button></div>
+                <div class="col-md-4"><button onclick="exportData()" class="btn btn-outline-info w-100 py-4">Export CSV Data</button></div>
+                <div class="col-md-4"><button onclick="clearAll()" class="btn btn-danger w-100 py-4">Clear All Data</button></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // Data
+    let logs = JSON.parse(localStorage.getItem('waterLogs')) || [];
+    let plants = JSON.parse(localStorage.getItem('plants')) || [];
+    let goal = 100;
+    let chart, timerInterval;
+    const plantData = { "Tomato (7.5L)": 7.5, "Cucumber (12.5L)": 12.5, "Lettuce (3L)": 3, "Basil (6L)": 6, "Rose (12L)": 12 };
+    // Navigation
+    function navigate(el) {
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        el.classList.add('active');
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(el.dataset.section).classList.add('active');
+        if (el.dataset.section === 'dashboard') setTimeout(() => { initChart(); updateDashboard(); }, 100);
+        if (el.dataset.section === 'garden') updateGarden();
+    }
+    document.querySelectorAll('.nav-link').forEach(l => l.addEventListener('click', e => { e.preventDefault(); navigate(l); }));
+    // Chart
+    function initChart() {
+        if (chart) return;
+        chart = new ApexCharts(document.querySelector("#chart"), {
+            chart: { type: 'area', height: 350, animations: { enabled: true } },
+            series: [{ name: 'Liters', data: [0,0,0,0,0,0,0] }],
+            xaxis: { categories: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] },
+            colors: ['#00d4ff'], fill: { opacity: 0.7 }, stroke: { curve: 'smooth' }
+        });
+        chart.render();
+    }
+    // Log Functions
+    function addLog() {
+        const cat = document.getElementById('logCategory').value;
+        const lit = parseFloat(document.getElementById('logLiters').value);
+        if (!lit || lit <= 0) return alert("Enter valid liters");
+        logs.push({ date: new Date().toISOString(), category: cat, liters: lit });
+        localStorage.setItem('waterLogs', JSON.stringify(logs));
+        document.getElementById('logStatus').innerHTML = `Logged ${lit}L - ${cat}`;
+        document.getElementById('logLiters').value = '';
+        updateDashboard();
+    }
+    function updateDashboard() {
+        const today = new Date().toDateString();
+        const todayTotal = logs.filter(l => new Date(l.date).toDateString() === today).reduce((a,b) => a + b.liters, 0);
+        document.getElementById('totalToday').textContent = todayTotal;
+        const weekTotal = logs.slice(-7).reduce((a,b) => a + b.liters, 0);
+        document.getElementById('weeklyAvg').textContent = weekTotal ? (weekTotal/7).toFixed(1) : 0;
+        const saved = Math.max(0, goal * 7 - weekTotal);
+        document.getElementById('savedThisWeek').textContent = saved.toFixed(0);
+        if (chart) {
+            const days = Array.from({length:7}, (_,i) => {
+                const d = new Date(); d.setDate(d.getDate() - (6-i)); return d.toDateString();
+            });
+            const map = Object.fromEntries(days.map(d => [d,0]));
+            logs.forEach(l => { const day = new Date(l.date).toDateString(); if (map[day] !== undefined) map[day] += l.liters; });
+            chart.updateSeries([{ data: days.map(d => map[d]) }]);
+        }
+    }
+    // Garden
+    function addPlant() {
+        const type = document.getElementById('plantType').value;
+        const count = parseInt(document.getElementById('plantCount').value);
+        if (!count || count <= 0) return alert("Enter valid count");
+        plants.push({ type, count });
+        localStorage.setItem('plants', JSON.stringify(plants));
+        updateGarden();
+    }
+    function removePlant(i) {
+        plants.splice(i, 1);
+        localStorage.setItem('plants', JSON.stringify(plants));
+        updateGarden();
+    }
+    function updateGarden() {
+        const list = document.getElementById('plantList');
+        list.innerHTML = '';
+        let total = 0;
+        plants.forEach((p, i) => {
+            const need = plantData[p.type] * p.count;
+            total += need;
+            list.innerHTML += `<div class="d-flex justify-content-between align-items-center p-2 border-bottom border-info">
+                <span>${p.type} × ${p.count} → ${need.toFixed(1)}L/day</span>
+                <button class="btn btn-sm btn-danger" onclick="removePlant(${i})">Remove</button>
+            </div>`;
+        });
+        document.getElementById('totalGarden').textContent = total.toFixed(1);
+    }
+    // Shower Timer
+    function startTimer() {
+        let time = 300;
+        timerInterval = setInterval(() => {
+            time--;
+            const m = String(Math.floor(time/60)).padStart(2,'0');
+            const s = String(time%60).padStart(2,'0');
+            document.getElementById('timer').textContent = `${m}:${s}`;
+            if (time <= 0) stopTimer();
+        }, 1000);
+    }
+    function stopTimer() { clearInterval(timerInterval); document.getElementById('timer').textContent = '05:00'; }
+    // Rainwater
+    function calcRainwater() {
+        const area = parseFloat(document.getElementById('roofArea').value);
+        const rain = parseFloat(document.getElementById('rainfall').value);
+        if (!area || !rain) return alert("Enter both values");
+        const harvest = area * rain * 0.8;
+        document.getElementById('harvestable').textContent = Math.round(harvest).toLocaleString();
+    }
+    // Bill Predictor
+    function predictBill() {
+        const use = parseFloat(document.getElementById('monthlyUse').value);
+        const rate = document.getElementById('tariff').value.includes('10') ? 10 : document.getElementById('tariff').value.includes('15') ? 15 : 20;
+        if (!use) return alert("Enter usage");
+        const bill = (use / 1000) * rate;
+        document.getElementById('billAmount').textContent = Math.round(bill);
+        document.getElementById('savings').textContent = Math.round(bill * 0.2);
+    }
+    // Tools
+    function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFontSize(20);
+        doc.text("Smart Water Tracker Report", 105, 20, null, null, 'center');
+        doc.setFontSize(12);
+        doc.text(`Total Logs: ${logs.length}`, 20, 40);
+        doc.text(`Today's Usage: ${document.getElementById('totalToday').textContent}L`, 20, 50);
+        doc.text(`Weekly Average: ${document.getElementById('weeklyAvg').textContent}L`, 20, 60);
+        doc.text("Generated on: " + new Date().toLocaleString(), 20, 80);
+        doc.save("SmartWaterTracker_Report.pdf");
+    }
+    function generateQR() {
+        const csv = 'Date,Category,Liters\n' + logs.map(l => `${new Date(l.date).toLocaleDateString()},${l.category},${l.liters}`).join('\n');
+        document.getElementById('qrContainer').innerHTML = '<div id="qrcode"></div>';
+        new QRCode(document.getElementById('qrcode'), { text: csv, width: 200, height: 200, colorDark: "#00d4ff", colorLight: "#0a1a2e" });
+    }
+    function exportData() {
+        const csv = 'Date,Category,Liters\n' + logs.map(l => `${new Date(l.date).toLocaleDateString()},${l.category},${l.liters}`).join('\n');
+        const blob = new Blob([csv], {type: 'text/csv'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'water-usage.csv'; a.click();
+    }
+    function clearAll() {
+        if (confirm("Delete all data?")) {
+            logs = []; plants = []; localStorage.clear(); location.reload();
+        }
+    }
+    function startVoiceLog() {
+        if (!('webkitSpeechRecognition' in window)) return alert("Voice not supported");
+        const r = new webkitSpeechRecognition();
+        r.onresult = e => {
+            const text = e.results[0][0].transcript.toLowerCase();
+            const match = text.match(/(\d+)\s*(liters?|l)\s*(kitchen|bathroom|garden|laundry|other)/);
+            if (match) {
+                document.getElementById('logLiters').value = match[1];
+                document.getElementById('logCategory').value = match[3].charAt(0).toUpperCase() + match[3].slice(1);
+                addLog();
+            } else alert("Say: 25 liters kitchen");
+        };
+        r.start();
+    }
+    function toggleTheme() {
+        document.body.classList.toggle('light');
+        localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    }
+    if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+    // Droplets Animation
+    setInterval(() => {
+        const d = document.createElement('div');
+        d.className = 'droplet';
+        d.style.left = Math.random() * 100 + 'vw';
+        d.style.animationDuration = (Math.random() * 3 + 2) + 's';
+        document.body.appendChild(d);
+        setTimeout(() => d.remove(), 5000);
+    }, 300);
+    // Initialize
+    updateDashboard();
+    updateGarden();
+</script>
+</body>
+</html>
